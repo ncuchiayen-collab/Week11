@@ -1,0 +1,139 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <meta name="description" content="個人行程管理平台，清楚掌握生活與工作安排。">
+    <title>日序｜個人行程管理</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <script type="module" src="./js/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="日序首頁">
+          <span class="brand-mark" aria-hidden="true">日</span>
+          <span>日序</span>
+        </a>
+        <div class="account-area">
+          <span id="account-label" class="account-label">尚未登入</span>
+          <button id="sign-out-button" class="button button-quiet" type="button" hidden>登出</button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <section id="auth-panel" class="welcome-card" aria-labelledby="welcome-title">
+          <div class="welcome-copy">
+            <p class="eyebrow">YOUR PERSONAL PLANNER</p>
+            <h1 id="welcome-title">把每一天，安排得更從容。</h1>
+            <p class="intro">集中整理工作、生活與學習行程，快速掌握接下來的安排。</p>
+            <button id="sign-in-button" class="button button-primary" type="button" disabled>
+              <svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 4)"/>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.43 38.02 46.98 31.9 46.98 24.55Z" transform="translate(0 0)"/>
+                <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.57 2.56 10.78l7.97-6.19Z" transform="translate(0 0)"/>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.88 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" transform="translate(0 0)"/>
+              </svg>
+              <span id="sign-in-label">使用 Google 帳號登入</span>
+            </button>
+            <p id="auth-message" class="message" role="status" aria-live="polite"></p>
+            <p class="privacy-note">登入後，你的個人行程會依 Google 帳號分開保存。</p>
+          </div>
+          <div class="welcome-art" aria-hidden="true">
+            <div class="calendar-card">
+              <div class="calendar-top"><span>YOUR DAY</span><span class="calendar-dot"></span></div>
+              <div class="calendar-date">12<span>月</span></div>
+              <div class="calendar-rule"></div>
+              <div class="calendar-event"><i></i><span>專注時刻</span><b>09:30</b></div>
+              <div class="calendar-event"><i></i><span>留一點時間給自己</span><b>14:00</b></div>
+              <div class="calendar-event"><i></i><span>整理本週計畫</span><b>16:30</b></div>
+            </div>
+            <div class="art-orbit orbit-one"></div>
+            <div class="art-orbit orbit-two"></div>
+          </div>
+        </section>
+
+        <section id="workspace-panel" class="workspace" aria-labelledby="workspace-title" hidden>
+          <div class="workspace-heading">
+            <div>
+              <p class="eyebrow">PERSONAL WORKSPACE</p>
+              <h1 id="workspace-title">今天，照自己的步調前進。</h1>
+              <p class="intro">整理行程、掌握今天與接下來的安排。</p>
+            </div>
+            <div class="user-chip"><span id="user-initial" class="user-initial" aria-hidden="true">U</span><span id="user-name">已登入</span></div>
+          </div>
+          <p id="workspace-status" class="workspace-status" role="status" aria-live="polite"></p>
+          <div class="metric-grid" aria-label="行程統計">
+            <article class="metric-card"><span>本月行程</span><strong id="metric-month">0</strong><small>涵蓋本月任一天的行程</small></article>
+            <article class="metric-card"><span>本週安排</span><strong id="metric-week">0</strong><small>週一至下週一</small></article>
+            <article class="metric-card"><span>今日行程</span><strong id="metric-today">0</strong><small>依行程時間重疊計算</small></article>
+          </div>
+          <section class="planner-panel" aria-label="行程工作區">
+            <div class="planner-toolbar">
+              <div class="view-switch" role="group" aria-label="行程檢視模式">
+                <button id="calendar-view-button" class="button button-quiet is-active" type="button" aria-pressed="true">月曆</button>
+                <button id="list-view-button" class="button button-quiet" type="button" aria-pressed="false">清單</button>
+              </div>
+              <button id="add-event-button" class="button button-primary" type="button">＋ 新增行程</button>
+            </div>
+            <div class="filter-row">
+              <label class="search-field">關鍵字搜尋<input id="event-search" type="search" placeholder="搜尋標題、地點或描述"></label>
+              <label class="category-field">分類<select id="category-filter"><option value="">全部分類</option><option>工作</option><option>個人</option><option>健康</option><option>學習</option><option>家庭</option><option>其他</option></select></label>
+            </div>
+            <div id="calendar-toolbar" class="calendar-toolbar">
+              <button id="previous-month" class="button button-quiet" type="button" aria-label="上一個月">‹</button>
+              <h2 id="calendar-month-title"></h2>
+              <button id="next-month" class="button button-quiet" type="button" aria-label="下一個月">›</button>
+            </div>
+            <div id="calendar-view" class="calendar-view" aria-label="月曆"></div>
+            <section id="day-agenda" class="event-list day-agenda" aria-label="所選日期行程"></section>
+            <section id="list-view" class="event-list" aria-label="行程清單" hidden></section>
+            <button id="retry-load-button" class="button button-quiet" type="button" hidden>重新載入行程</button>
+            <p id="action-status" class="action-status" role="status" aria-live="polite"></p>
+            <p id="events-status" class="workspace-status" role="status" aria-live="polite">正在載入行程…</p>
+          </section>
+          <section class="planner-panel ai-panel" aria-labelledby="ai-title">
+            <div class="ai-heading"><h2 id="ai-title">AI 行程小幫手</h2><button id="ai-clear-button" class="button button-quiet" type="button">清除對話</button></div>
+            <p id="ai-privacy" class="ai-privacy">提問時，你的行程標題、分類、時間、地點與描述會傳送至 Google Gemini 產生回答。免費方案下，Google 可能使用這些內容改善產品並由人工審閱，請勿提問或記錄敏感個資。小幫手只能查詢、無法修改行程；空檔僅依已記錄的行程推估。</p>
+            <div id="ai-log" class="ai-log" role="log" aria-label="對話紀錄" tabindex="0"></div>
+            <form id="ai-form" class="ai-form">
+              <label for="ai-question">想查詢什麼？</label>
+              <textarea id="ai-question" rows="2" maxlength="500" placeholder="例如：本週有哪些工作行程？" aria-describedby="ai-privacy"></textarea>
+              <button id="ai-send-button" class="button button-primary" type="submit">送出問題</button>
+            </form>
+            <p id="ai-status" class="workspace-status" role="status" aria-live="polite"></p>
+          </section>
+          <dialog id="detail-dialog" class="event-dialog" aria-labelledby="detail-title">
+            <div class="dialog-heading"><h2 id="detail-title"></h2><button id="close-detail-dialog" class="button button-quiet" type="button" aria-label="關閉">✕</button></div>
+            <dl class="detail-list">
+              <dt>分類</dt><dd id="detail-category"></dd>
+              <dt>時間</dt><dd id="detail-time"></dd>
+              <dt>地點</dt><dd id="detail-location"></dd>
+              <dt>描述</dt><dd id="detail-description"></dd>
+            </dl>
+            <p id="detail-error" class="message" role="alert"></p>
+            <div class="dialog-actions"><button id="detail-delete-button" class="button button-danger" type="button">刪除行程</button><button id="detail-edit-button" class="button button-primary" type="button">編輯行程</button></div>
+          </dialog>
+          <dialog id="event-dialog" class="event-dialog" aria-labelledby="event-dialog-title">
+            <form id="event-form" novalidate>
+              <div class="dialog-heading"><h2 id="event-dialog-title">新增行程</h2><button id="close-event-dialog" class="button button-quiet" type="button" aria-label="關閉">✕</button></div>
+              <label>標題<input name="title" maxlength="120" required autocomplete="off"></label>
+              <label>分類<select name="category" required><option>工作</option><option>個人</option><option>健康</option><option>學習</option><option>家庭</option><option>其他</option></select></label>
+              <label class="all-day-label"><input name="allDay" type="checkbox"> 全天行程</label>
+              <div class="datetime-grid"><label><span id="start-label">開始</span><input name="startAt" type="datetime-local" required></label><label><span id="end-label">結束</span><input name="endAt" type="datetime-local" required></label></div>
+              <label>地點<input name="location" maxlength="200"></label>
+              <label>描述<textarea name="description" maxlength="4000" rows="3"></textarea></label>
+              <p id="event-form-error" class="message" role="alert"></p>
+              <div class="dialog-actions"><button id="delete-event-button" class="button button-danger" type="button" hidden>刪除行程</button><button class="button button-primary" type="submit">儲存行程</button></div>
+            </form>
+          </dialog>
+        </section>
+      </main>
+      <footer class="site-footer"><span>日序 · PERSONAL PLANNER</span><span>讓重要的事，有自己的位置。</span></footer>
+    </div>
+  </body>
+</html>
+
+
+
