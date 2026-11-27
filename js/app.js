@@ -1,4 +1,4 @@
-import { appCheckInitError, firebaseConfigMessage, firebaseConfigReady, firebaseInitError, firebaseReady } from "./firebase-config.js";
+import { appCheckInitError, firebaseAiAvailable, firebaseConfigMessage, firebaseConfigReady, firebaseInitError, firebaseReady } from "./firebase-config.js";
 import { signInWithGoogle, signOutUser, watchAuthState } from "./auth.js";
 import { createEvent, EVENT_CATEGORIES, listEvents, removeEvent, updateEvent } from "./firestore.js";
 import { askAssistant, purgeConversations, readConversation } from "./ai-assistant.js";
@@ -14,7 +14,8 @@ const detailDialog = $("#detail-dialog"), detailError = $("#detail-error");
 let detailEvent = null;
 const aiLog = $("#ai-log"), aiForm = $("#ai-form"), aiQuestion = $("#ai-question"), aiStatus = $("#ai-status");
 let aiSequence = 0;
-function setAiBusy(busy) { $("#ai-send-button").disabled = busy; $("#ai-clear-button").disabled = false; aiLog.setAttribute("aria-busy", String(busy)); }
+const AI_UNAVAILABLE = "此網站目前未開放 AI 提問（尚未完成 App Check 設定），不會傳送任何行程資料。行程功能可正常使用。";
+function setAiBusy(busy) { $("#ai-send-button").disabled = busy || !firebaseAiAvailable; aiQuestion.disabled = !firebaseAiAvailable; $("#ai-clear-button").disabled = false; aiLog.setAttribute("aria-busy", String(busy)); }
 function aiMessage(role, text) {
   const item = document.createElement("div"); item.className = role === "user" ? "ai-message is-user" : "ai-message";
   const author = document.createElement("strong"); author.textContent = role === "user" ? "你" : "小幫手";
@@ -27,7 +28,7 @@ function renderConversation(uid) {
 }
 // 清掉畫面上的對話與進行中的提問；keepUid 以外的暫存對話一併刪除。
 function resetAssistant(keepUid = null) {
-  aiSequence += 1; purgeConversations(keepUid); aiForm.reset(); aiStatus.textContent = ""; setAiBusy(false); renderConversation(keepUid);
+  aiSequence += 1; purgeConversations(keepUid); aiForm.reset(); aiStatus.textContent = firebaseAiAvailable ? "" : AI_UNAVAILABLE; setAiBusy(false); renderConversation(keepUid);
 }
 let currentUid = null, authReady = false, events = [], activeEventId = null;
 let displayMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -92,7 +93,7 @@ function renderSignedIn(user) {
   accountLabel.textContent = user.email || "已登入";
   userName.textContent = user.displayName || user.email || "已登入";
   userInitial.textContent = (user.displayName || user.email || "U").trim().charAt(0).toUpperCase();
-  workspaceStatus.textContent = appCheckInitError ? `${appCheckInitError} Firestore 資料功能不依賴 App Check。` : "";
+  workspaceStatus.textContent = appCheckInitError && firebaseAiAvailable ? `${appCheckInitError} Firestore 資料功能不依賴 App Check。` : "";
 }
 function monthStart(date) { return new Date(date.getFullYear(), date.getMonth(), 1); }
 function overlaps(event, start, end) { const a = event.startAt?.toDate?.() || new Date(event.startAt); const b = event.endAt?.toDate?.() || new Date(event.endAt); return a < end && b > start; }
@@ -294,7 +295,7 @@ $("#delete-event-button").addEventListener("click", async () => {
 aiForm.addEventListener("submit", async (submitEvent) => {
   submitEvent.preventDefault();
   const uid = currentUid, question = aiQuestion.value.trim();
-  if (!uid || $("#ai-send-button").disabled) return;
+  if (!uid || !firebaseAiAvailable || $("#ai-send-button").disabled) return;
   if (!question) { aiStatus.textContent = "請先輸入問題。"; aiQuestion.focus(); return; }
   if (navigator.onLine === false) { aiStatus.textContent = "目前沒有網路連線，尚未送出。"; return; }
   const sequence = ++aiSequence, startedSession = session;
@@ -310,7 +311,7 @@ aiForm.addEventListener("submit", async (submitEvent) => {
     pending.remove(); aiStatus.textContent = error.message;
   } finally { if (isCurrent()) setAiBusy(false); }
 });
-$("#ai-clear-button").addEventListener("click", () => { if (currentUid) { resetAssistant(); aiStatus.textContent = "已清除對話。"; aiQuestion.focus(); } });
+$("#ai-clear-button").addEventListener("click", () => { if (currentUid) { resetAssistant(); if (firebaseAiAvailable) { aiStatus.textContent = "已清除對話。"; aiQuestion.focus(); } } });
 $("#retry-load-button").addEventListener("click", () => { if (currentUid) reloadEvents(currentUid); });
 // 頁面跨過午夜時重算今日／本週／本月摘要。
 setInterval(() => { if (currentUid && renderedDay !== new Date().toDateString() && !eventDialog.open && !detailDialog.open) renderEvents(); }, 60000);

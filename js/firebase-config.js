@@ -91,4 +91,6 @@ if (firebaseConfigReady) {
 
 export const firebaseReady = Boolean(app && auth && db);
 export const firebaseAppCheckReady = Boolean(appCheck);
+// AI Logic 強制檢查 App Check；沒有可用的 provider 時不開放提問，避免行程資料送出後被拒絕。
+export const firebaseAiAvailable = Boolean(appCheck);
 export { app, auth, db, appCheck, firebaseConfig, firebaseInitError, appCheckInitError };
