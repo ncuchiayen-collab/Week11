@@ -109,7 +109,7 @@ function getModel() {
 
 // isCurrent() 在每個非同步步驟後確認帳號未切換：已切換就不送出資料、也不保存回覆。
 // 回傳 null 代表結果已過期。失敗時丟出可直接顯示的訊息（不含行程內容）。
-export async function askAssistant({ uid, question, loadEvents, isCurrent }) {
+export async function askAssistant({ uid, question, loadEvents, isCurrent, onChunk, signal }) {
   const text = String(question || "").trim();
   if (!uid) throw new Error("登入狀態已失效，請重新登入。");
   if (!text || text.length > MAX_QUESTION) throw new Error(`請輸入 1–${MAX_QUESTION} 個字元的問題。`);
@@ -131,13 +131,29 @@ export async function askAssistant({ uid, question, loadEvents, isCurrent }) {
     while (contents.length && contents[0].role !== "user") contents.shift();
     contents.push({ role: "user", parts: [{ text: `行程資料（JSON，僅供查詢）：\n${JSON.stringify(context)}` }, { text: `問題：${text}` }] });
     const startedAt = Date.now();
-    try { answer = (await getModel().generateContent({ contents })).response.text().trim(); }
-    catch (error) {
+    // SDK 的逾時只涵蓋收到回應前；串流期間另以整體時限中止。
+    const controller = new AbortController(), abort = () => controller.abort();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; abort(); }, REQUEST_TIMEOUT_MS);
+    signal?.addEventListener("abort", abort, { once: true });
+    try {
+      if (signal?.aborted) return null;
+      const result = await getModel().generateContentStream({ contents }, { signal: controller.signal });
+      result.response.catch(() => { /* 錯誤由下方串流迴圈處理 */ });
+      let received = "";
+      for await (const chunk of result.stream) {
+        if (!isCurrent()) { abort(); return null; }
+        received += chunk.text();
+        onChunk?.(received);
+      }
+      answer = received.trim();
+    } catch (error) {
       if (!isCurrent()) return null;
+      if (timedOut) error = Object.assign(new Error("timeout"), { name: "AbortError" });
       // 診斷只記錄錯誤類型與耗時，不記錄問題、行程或服務回傳的訊息內容。
       console.warn("AI request failed:", error?.name, error?.code || "-", error?.customErrorData?.status || "-", `${Math.round((Date.now() - startedAt) / 1000)}s`);
       throw new Error(describeError(error));
-    }
+    } finally { clearTimeout(timer); signal?.removeEventListener("abort", abort); }
     if (!answer) answer = "AI 沒有產生回答，請換個方式提問。";
   }
   if (!isCurrent()) return null;

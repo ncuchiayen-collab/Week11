@@ -1,15 +1,60 @@
 ﻿<!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-scenery="still">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f7fb">
     <meta name="description" content="個人行程管理平台，清楚掌握生活與工作安排。">
     <title>日序｜個人行程管理</title>
-    <link rel="stylesheet" href="./css/style.css">
-    <script type="module" src="./js/app.js"></script>
+    <!-- assets:start（由 tests/stamp-version.mjs 產生） -->
+    <link rel="stylesheet" href="./css/style.css?v=3e85ee229b">
+    <script type="importmap">
+      { "imports": {
+        "./js/ai-assistant.js": "./js/ai-assistant.js?v=3e85ee229b",
+        "./js/auth.js": "./js/auth.js?v=3e85ee229b",
+        "./js/firebase-config.js": "./js/firebase-config.js?v=3e85ee229b",
+        "./js/firestore.js": "./js/firestore.js?v=3e85ee229b"
+      } }
+    </script>
+    <script type="module" src="./js/app.js?v=3e85ee229b"></script>
+    <!-- assets:end -->
   </head>
   <body>
+    <div id="scroll-sentinel" class="scroll-sentinel" aria-hidden="true"></div>
+    <!-- 草原景觀：純裝飾，不可聚焦、不攔截點擊。 -->
+    <div class="scenery" aria-hidden="true">
+      <div class="scene-sky"></div>
+      <div class="scene-light">
+        <div class="light-halo breath"></div>
+        <div class="light-beam light-beam-a breath"></div>
+        <div class="light-beam light-beam-b breath"></div>
+      </div>
+      <svg class="scene-hill hill-far" viewBox="0 0 1440 320" preserveAspectRatio="none" focusable="false">
+        <path d="M0 150C170 80 330 90 520 140s330 40 480-25 300-55 440 15v190H0Z"/>
+      </svg>
+      <svg class="scene-hill hill-near" viewBox="0 0 1440 320" preserveAspectRatio="none" focusable="false">
+        <path d="M0 215c150-50 320-40 470 0s320 50 500-5 330-45 470 5v105H0Z"/>
+      </svg>
+      <div class="scene-life">
+        <svg class="tuft-source" focusable="false"><symbol id="tuft-shape" viewBox="0 0 40 60"><path d="M18 60C17 40 11 24 2 14c13 7 19 22 19 35C21 31 23 15 31 3c-4 17-6 33-6 46 3-11 8-19 14-23-7 10-10 21-11 34Z"/></symbol></svg>
+        <div class="tufts">
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:2%;--h:64px;--t:6.2s;--d:0s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:7%;--h:46px;--t:5.4s;--d:-2s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:13%;--h:56px;--t:7.1s;--d:-4s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:22%;--h:38px;--t:5.8s;--d:-1s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:33%;--h:44px;--t:6.6s;--d:-3s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:45%;--h:34px;--t:7.6s;--d:-5s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:56%;--h:40px;--t:5.2s;--d:-2.5s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:66%;--h:50px;--t:6.9s;--d:-0.5s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:76%;--h:36px;--t:7.3s;--d:-3.5s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:84%;--h:58px;--t:5.6s;--d:-1.5s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:91%;--h:44px;--t:8s;--d:-6s"><use href="#tuft-shape"/></svg>
+          <svg class="tuft" viewBox="0 0 40 60" style="--x:97%;--h:66px;--t:6.4s;--d:-4.5s"><use href="#tuft-shape"/></svg>
+        </div>
+          <div class="butterfly butterfly-a"><svg viewBox="0 0 44 34"><g class="wing wing-left"><path d="M21 17C12 1 1 3 4 12c2 6 9 6 17 5Zm0 0C11 17 6 24 11 29c5 4 9-3 10-12Z"/></g><g class="wing wing-right"><path d="M23 17C32 1 43 3 40 12c-2 6-9 6-17 5Zm0 0c10 0 15 7 10 12-5 4-9-3-10-12Z"/></g><path class="butterfly-body" d="M22 10v15"/></svg></div>
+          <div class="butterfly butterfly-b"><svg viewBox="0 0 44 34"><g class="wing wing-left"><path d="M21 17C12 1 1 3 4 12c2 6 9 6 17 5Zm0 0C11 17 6 24 11 29c5 4 9-3 10-12Z"/></g><g class="wing wing-right"><path d="M23 17C32 1 43 3 40 12c-2 6-9 6-17 5Zm0 0c10 0 15 7 10 12-5 4-9-3-10-12Z"/></g><path class="butterfly-body" d="M22 10v15"/></svg></div>
+      </div>
+    </div>
     <div class="app-shell">
       <header class="topbar">
         <a class="brand" href="./" aria-label="日序首頁">
@@ -17,6 +62,13 @@
           <span>日序</span>
         </a>
         <div class="account-area">
+          <label class="scenery-control"><span class="sr-only">背景景觀</span>
+            <select id="scenery-select">
+              <option value="full">背景：完整動態</option>
+              <option value="still" selected>背景：靜態草原</option>
+              <option value="off">背景：關閉</option>
+            </select>
+          </label>
           <span id="account-label" class="account-label">尚未登入</span>
           <button id="sign-out-button" class="button button-quiet" type="button" hidden>登出</button>
         </div>
@@ -56,39 +108,54 @@
 
         <section id="workspace-panel" class="workspace" aria-labelledby="workspace-title" hidden>
           <div class="workspace-heading">
-            <div>
-              <p class="eyebrow">PERSONAL WORKSPACE</p>
-              <h1 id="workspace-title">今天，照自己的步調前進。</h1>
-              <p class="intro">整理行程、掌握今天與接下來的安排。</p>
+            <div class="heading-inner">
+              <div>
+                <p class="eyebrow">PERSONAL WORKSPACE</p>
+                <h1 id="workspace-title">今天，照自己的步調前進。</h1>
+                <p class="intro">整理行程、掌握今天與接下來的安排。</p>
+              </div>
+              <div class="user-chip"><span id="user-initial" class="user-initial" aria-hidden="true">U</span><span id="user-name">已登入</span></div>
             </div>
-            <div class="user-chip"><span id="user-initial" class="user-initial" aria-hidden="true">U</span><span id="user-name">已登入</span></div>
           </div>
           <p id="workspace-status" class="workspace-status" role="status" aria-live="polite"></p>
           <div class="metric-grid" aria-label="行程統計">
-            <article class="metric-card"><span>本月行程</span><strong id="metric-month">0</strong><small>涵蓋本月任一天的行程</small></article>
-            <article class="metric-card"><span>本週安排</span><strong id="metric-week">0</strong><small>週一至下週一</small></article>
-            <article class="metric-card"><span>今日行程</span><strong id="metric-today">0</strong><small>依行程時間重疊計算</small></article>
+            <article class="metric-card"><span>本月行程</span><strong id="metric-month" aria-hidden="true">0</strong><span id="metric-month-text" class="sr-only">0</span><small>涵蓋本月任一天的行程</small></article>
+            <article class="metric-card"><span>本週安排</span><strong id="metric-week" aria-hidden="true">0</strong><span id="metric-week-text" class="sr-only">0</span><small>週一至下週一</small></article>
+            <article class="metric-card"><span>今日行程</span><strong id="metric-today" aria-hidden="true">0</strong><span id="metric-today-text" class="sr-only">0</span><small>依行程時間重疊計算</small></article>
+          </div>
+          <!-- 工具列放在面板外層，捲動到 AI 區塊時仍可吸附在導覽列下方。 -->
+          <div class="planner-toolbar" role="group" aria-label="行程操作">
+            <div id="view-switch" class="view-switch" role="group" aria-label="行程檢視模式" data-view="calendar">
+              <span class="view-indicator" aria-hidden="true"></span>
+              <button id="calendar-view-button" class="button button-quiet is-active" type="button" aria-pressed="true">月曆</button>
+              <button id="list-view-button" class="button button-quiet" type="button" aria-pressed="false">清單</button>
+            </div>
+            <button id="add-event-button" class="button button-primary" type="button"><span aria-hidden="true">＋</span><span class="add-label">新增行程</span></button>
           </div>
           <section class="planner-panel" aria-label="行程工作區">
-            <div class="planner-toolbar">
-              <div class="view-switch" role="group" aria-label="行程檢視模式">
-                <button id="calendar-view-button" class="button button-quiet is-active" type="button" aria-pressed="true">月曆</button>
-                <button id="list-view-button" class="button button-quiet" type="button" aria-pressed="false">清單</button>
-              </div>
-              <button id="add-event-button" class="button button-primary" type="button">＋ 新增行程</button>
-            </div>
             <div class="filter-row">
               <label class="search-field">關鍵字搜尋<input id="event-search" type="search" placeholder="搜尋標題、地點或描述"></label>
               <label class="category-field">分類<select id="category-filter"><option value="">全部分類</option><option>工作</option><option>個人</option><option>健康</option><option>學習</option><option>家庭</option><option>其他</option></select></label>
             </div>
+            <div class="filter-actions"><button id="clear-filters-button" class="button button-quiet" type="button" hidden>清除條件</button></div>
             <div id="calendar-toolbar" class="calendar-toolbar">
               <button id="previous-month" class="button button-quiet" type="button" aria-label="上一個月">‹</button>
               <h2 id="calendar-month-title"></h2>
               <button id="next-month" class="button button-quiet" type="button" aria-label="下一個月">›</button>
+              <button id="today-button" class="button button-quiet" type="button">今天</button>
             </div>
+            <div class="view-stage">
             <div id="calendar-view" class="calendar-view" aria-label="月曆"></div>
-            <section id="day-agenda" class="event-list day-agenda" aria-label="所選日期行程"></section>
             <section id="list-view" class="event-list" aria-label="行程清單" hidden></section>
+            </div>
+            <section id="day-agenda" class="event-list day-agenda" aria-label="所選日期行程"></section>
+            <div id="day-actions" class="day-actions"><button id="add-on-day-button" class="button button-quiet" type="button">＋ 在這天新增</button></div>
+            <template id="empty-art">
+              <svg class="empty-art" viewBox="0 0 96 80" aria-hidden="true" focusable="false">
+                <g class="steam"><path d="M34 30c-7-7 7-11 0-20"/><path d="M48 30c-7-7 7-13 0-23"/><path d="M62 30c-7-7 7-11 0-20"/></g>
+                <path d="M22 40h50v10c0 12-9 20-25 20s-25-8-25-20Z"/><path d="M72 45h4c10 0 10 14-2 14h-4"/><path d="M14 75h68"/>
+              </svg>
+            </template>
             <button id="retry-load-button" class="button button-quiet" type="button" hidden>重新載入行程</button>
             <p id="action-status" class="action-status" role="status" aria-live="polite"></p>
             <p id="events-status" class="workspace-status" role="status" aria-live="polite">正在載入行程…</p>
@@ -99,7 +166,12 @@
             <div id="ai-log" class="ai-log" role="log" aria-label="對話紀錄" tabindex="0"></div>
             <form id="ai-form" class="ai-form">
               <label for="ai-question">想查詢什麼？</label>
-              <textarea id="ai-question" rows="2" maxlength="500" placeholder="例如：本週有哪些工作行程？" aria-describedby="ai-privacy"></textarea>
+              <div class="ai-chips" role="group" aria-label="快速提問（填入後由你送出）">
+                <button class="button button-quiet ai-chip" type="button" data-question="請整理本週的行程重點。">本週重點整理</button>
+                <button class="button button-quiet ai-chip" type="button" data-question="幫我找出明天的空檔時間。">找出空檔時間</button>
+                <button class="button button-quiet ai-chip" type="button" data-question="今天有哪些安排？">今天的安排</button>
+              </div>
+              <div class="ai-input"><textarea id="ai-question" rows="2" maxlength="500" placeholder="例如：本週有哪些工作行程？" aria-describedby="ai-privacy"></textarea></div>
               <button id="ai-send-button" class="button button-primary" type="submit">送出問題</button>
             </form>
             <p id="ai-status" class="workspace-status" role="status" aria-live="polite"></p>

@@ -15,7 +15,7 @@ let detailEvent = null;
 const aiLog = $("#ai-log"), aiForm = $("#ai-form"), aiQuestion = $("#ai-question"), aiStatus = $("#ai-status");
 let aiSequence = 0;
 const AI_UNAVAILABLE = "此網站目前未開放 AI 提問（尚未完成 App Check 設定），不會傳送任何行程資料。行程功能可正常使用。";
-function setAiBusy(busy) { $("#ai-send-button").disabled = busy || !firebaseAiAvailable; aiQuestion.disabled = !firebaseAiAvailable; $("#ai-clear-button").disabled = false; aiLog.setAttribute("aria-busy", String(busy)); }
+function setAiBusy(busy) { $("#ai-send-button").disabled = busy || !firebaseAiAvailable; for (const chip of document.querySelectorAll(".ai-chip")) chip.disabled = busy || !firebaseAiAvailable; aiQuestion.disabled = !firebaseAiAvailable; $("#ai-clear-button").disabled = false; aiLog.setAttribute("aria-busy", String(busy)); }
 function aiMessage(role, text) {
   const item = document.createElement("div"); item.className = role === "user" ? "ai-message is-user" : "ai-message";
   const author = document.createElement("strong"); author.textContent = role === "user" ? "你" : "小幫手";
@@ -28,7 +28,7 @@ function renderConversation(uid) {
 }
 // 清掉畫面上的對話與進行中的提問；keepUid 以外的暫存對話一併刪除。
 function resetAssistant(keepUid = null) {
-  aiSequence += 1; purgeConversations(keepUid); aiForm.reset(); aiStatus.textContent = firebaseAiAvailable ? "" : AI_UNAVAILABLE; setAiBusy(false); renderConversation(keepUid);
+  aiSequence += 1; aiController?.abort(); aiController = null; purgeConversations(keepUid); aiForm.reset(); aiStatus.textContent = firebaseAiAvailable ? "" : AI_UNAVAILABLE; setAiBusy(false); renderConversation(keepUid);
 }
 let currentUid = null, authReady = false, events = [], activeEventId = null;
 let displayMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -37,6 +37,19 @@ let viewMode = "calendar", loading = false, loadError = "";
 // session：登入身分每次清除就遞增；loadSequence／formToken 用來丟棄過期的非同步結果。
 let session = 0, loadSequence = 0, formToken = 0;
 let renderedDay = new Date().toDateString();
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const COUNT_DURATION_MS = 600, SLIDE_DURATION_MS = 300, EASE_EMPHASIZED = "cubic-bezier(.16, 1, .3, 1)";
+const metricFrames = new Map();
+// 進場：工作區區塊依序淡入上移，總長 0.4 秒內；僅登入後首次播放。
+const ENTER_DURATION_MS = 200, STAGGER_MS = 50, MAX_STAGGER_STEPS = 4;
+let entrancePlayed = false, entrance = [], aiController = null;
+function playEntrance() {
+  if (entrancePlayed || reducedMotion.matches || document.hidden) return;
+  entrancePlayed = true;
+  entrance = [...document.querySelectorAll(".workspace-heading, .metric-card, .planner-toolbar, .planner-panel")].map((node, index) => node.animate(
+    [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0)" }],
+    { duration: ENTER_DURATION_MS, delay: Math.min(index, MAX_STAGGER_STEPS) * STAGGER_MS, easing: EASE_EMPHASIZED, fill: "backwards" }));
+}
 
 function setMessage(message, tone = "error") { authMessage.textContent = message; authMessage.dataset.tone = tone; }
 function setFormBusy(busy) { for (const button of [eventForm.querySelector("[type=submit]"), $("#delete-event-button"), $("#detail-edit-button"), $("#detail-delete-button")]) button.disabled = busy; }
@@ -54,7 +67,14 @@ function fillDetail(event) {
   $("#detail-location").textContent = event ? event.location || "未填寫" : "";
   $("#detail-description").textContent = event ? event.description || "未填寫" : "";
 }
+// 讓對話框由觸發它的按鈕位置展開；沒有觸發按鈕時從略下方出現。
+function setDialogOrigin(dialog) {
+  const trigger = document.activeElement, rect = trigger instanceof HTMLButtonElement ? trigger.getBoundingClientRect() : null;
+  dialog.style.setProperty("--from-x", rect ? `${Math.round(rect.left + rect.width / 2 - window.innerWidth / 2)}px` : "0px");
+  dialog.style.setProperty("--from-y", rect ? `${Math.round(rect.top + rect.height / 2 - window.innerHeight / 2)}px` : "16px");
+}
 function openDetail(event) {
+  setDialogOrigin(detailDialog);
   formToken += 1; setFormBusy(false); $("#action-status").textContent = "";
   fillDetail(event); detailDialog.showModal(); $("#close-detail-dialog").focus();
 }
@@ -72,6 +92,7 @@ function clearUidState(uid) {
   displayMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   selectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   viewMode = "calendar";
+  resetMotion();
   if (uid) {
     try { for (let i = sessionStorage.length - 1; i >= 0; i -= 1) if (sessionStorage.key(i)?.includes(uid)) sessionStorage.removeItem(sessionStorage.key(i)); } catch { /* UI data is still cleared. */ }
   }
@@ -93,6 +114,9 @@ function renderSignedIn(user) {
   accountLabel.textContent = user.email || "已登入";
   userName.textContent = user.displayName || user.email || "已登入";
   userInitial.textContent = (user.displayName || user.email || "U").trim().charAt(0).toUpperCase();
+  playEntrance();
+  // 登入前的空畫面不算「看過」，登入後的第一個空狀態仍播放插畫動畫。
+  delete listView.dataset.emptyKey; delete $("#day-agenda").dataset.emptyKey;
   workspaceStatus.textContent = appCheckInitError && firebaseAiAvailable ? `${appCheckInitError} Firestore 資料功能不依賴 App Check。` : "";
 }
 function monthStart(date) { return new Date(date.getFullYear(), date.getMonth(), 1); }
@@ -114,6 +138,8 @@ function eventRange(event) {
   if (start.toDateString() === end.toDateString()) return `${short(start)} ${timeLabel(start)} – ${timeLabel(end)}`;
   return `${short(start)} ${timeLabel(start)} – ${short(end)} ${timeLabel(end)}`;
 }
+function hasFilters() { return Boolean($("#event-search").value || $("#category-filter").value); }
+function clearFilters() { $("#event-search").value = ""; $("#category-filter").value = ""; renderEvents(); $("#event-search").focus(); }
 function filteredEvents() {
   const needle = $("#event-search").value.trim().toLocaleLowerCase();
   const category = $("#category-filter").value;
@@ -126,11 +152,60 @@ function updateMetrics() {
   const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate() + 7);
   const monthStartDate = new Date(today.getFullYear(), today.getMonth(), 1);
   const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-  const count = (start, end) => (loading || loadError) ? "–" : events.filter((event) => overlaps(event, start, end)).length;
-  $("#metric-month").textContent = count(monthStartDate, monthEnd);
-  $("#metric-week").textContent = count(weekStart, weekEnd);
-  $("#metric-today").textContent = count(today, tomorrow);
+  const count = (start, end) => (loading || loadError) ? null : events.filter((event) => overlaps(event, start, end)).length;
+  setMetric("month", count(monthStartDate, monthEnd));
+  setMetric("week", count(weekStart, weekEnd));
+  setMetric("today", count(today, tomorrow));
 }
+function stopMetric(name) { const running = metricFrames.get(name); if (running) { cancelAnimationFrame(running.frame); clearTimeout(running.timer); metricFrames.delete(name); } }
+// 畫面數字滾動到新值（僅供視覺）；輔助技術讀取旁邊的最終值。value 為 null 代表載入中或失敗。
+function setMetric(name, value) {
+  const visual = $(`#metric-${name}`), text = $(`#metric-${name}-text`), card = visual.closest(".metric-card");
+  if (value === null) { stopMetric(name); visual.textContent = text.textContent = "–"; return; }
+  text.textContent = value;
+  if (metricFrames.get(name)?.target === value) return;
+  stopMetric(name);
+  const known = visual.dataset.value !== undefined, from = known ? Number(visual.dataset.value) : 0;
+  visual.dataset.value = value;
+  if (known && from !== value) { card.classList.remove("is-updated"); void card.offsetWidth; card.classList.add("is-updated"); }
+  if (from === value || reducedMotion.matches || document.hidden) { visual.textContent = value; return; }
+  const finish = () => { stopMetric(name); visual.textContent = value; };
+  const running = { target: value, frame: 0, timer: setTimeout(finish, COUNT_DURATION_MS + 100) };
+  metricFrames.set(name, running);
+  const startedAt = performance.now();
+  const step = (now) => {
+    const progress = Math.min(1, Math.max(0, (now - startedAt) / COUNT_DURATION_MS));
+    if (progress === 1) { finish(); return; }
+    visual.textContent = Math.round(from + (value - from) * (1 - (1 - progress) ** 3));
+    running.frame = requestAnimationFrame(step);
+  };
+  visual.textContent = from; running.frame = requestAnimationFrame(step);
+}
+function clearSlide() { for (const ghost of document.querySelectorAll(".stage-ghost")) ghost.remove(); for (const node of [calendarView, listView, $("#calendar-month-title")]) node.getAnimations().forEach((animation) => animation.cancel()); }
+// 換帳號或登出：停止動畫，且不從前一帳號的數字開始滾動。
+function resetMotion() {
+  clearSlide(); entrance.forEach((animation) => animation.cancel()); entrance = []; entrancePlayed = false;
+  for (const name of ["month", "week", "today"]) { stopMetric(name); const visual = $(`#metric-${name}`); delete visual.dataset.value; visual.closest(".metric-card").classList.remove("is-updated"); }
+}
+// 切換月份：舊畫面往反方向淡出，新畫面依時間方向滑入。
+function changeMonth(month, date) {
+  const direction = Math.sign(monthStart(month) - monthStart(displayMonth));
+  clearSlide();
+  const view = viewMode === "calendar" ? calendarView : listView;
+  const animate = direction !== 0 && !reducedMotion.matches && view.offsetParent !== null;
+  let ghost = null;
+  if (animate) {
+    ghost = view.cloneNode(true); ghost.removeAttribute("id"); ghost.classList.add("stage-ghost"); ghost.inert = true; ghost.setAttribute("aria-hidden", "true");
+  }
+  displayMonth = monthStart(month); selectedDate = date; renderEvents();
+  if (!animate) return;
+  view.after(ghost);
+  const timing = { duration: SLIDE_DURATION_MS, easing: EASE_EMPHASIZED };
+  ghost.animate([{ opacity: 1, transform: "translateX(0)" }, { opacity: 0, transform: `translateX(${-40 * direction}%)` }], { ...timing, fill: "forwards" }).finished.then(() => ghost.remove(), () => ghost.remove());
+  view.animate([{ opacity: 0, transform: `translateX(${40 * direction}%)` }, { opacity: 1, transform: "translateX(0)" }], timing);
+  $("#calendar-month-title").animate([{ opacity: 0, transform: `translateY(${12 * direction}px)` }, { opacity: 1, transform: "translateY(0)" }], timing);
+}
+function shiftMonth(offset) { const month = new Date(displayMonth.getFullYear(), displayMonth.getMonth() + offset, 1); changeMonth(month, month); }
 function eventButton(event, compact = false) {
   const button = document.createElement("button"); button.type = "button"; button.className = compact ? "calendar-event-item" : "event-card";
   const time = event.allDay ? "全天" : timeLabel(eventStart(event));
@@ -151,9 +226,15 @@ function renderCalendar(items) {
     if (date.toDateString() === selectedDate.toDateString()) cell.classList.add("is-selected");
     const number = document.createElement("button"); number.type = "button"; number.className = "calendar-day-number"; number.textContent = date.getDate();
     number.setAttribute("aria-label", dateLabel(date)); number.setAttribute("aria-pressed", String(date.toDateString() === selectedDate.toDateString()));
-    cell.append(number);
+    const head = document.createElement("div"); head.className = "calendar-day-head"; head.append(number); cell.append(head);
+    // 滑鼠捷徑：與常駐的「在這天新增」功能相同，因此不進入 Tab 順序與輔助技術。
+    const quick = document.createElement("button"); quick.type = "button"; quick.className = "calendar-quick-add"; quick.textContent = "+"; quick.title = "在這天新增"; quick.tabIndex = -1; quick.setAttribute("aria-hidden", "true");
+    quick.addEventListener("click", (clickEvent) => { clickEvent.stopPropagation(); selectDate(date); openEvent(); });
+    cell.append(quick);
+    const isToday = date.toDateString() === new Date().toDateString();
+    if (isToday) { cell.classList.add("is-today"); number.setAttribute("aria-current", "date"); const label = document.createElement("span"); label.className = "calendar-today-label"; label.textContent = "今天"; label.setAttribute("aria-hidden", "true"); head.append(label); }
     const dayEvents = items.filter((event) => overlaps(event, date, addDays(date, 1)));
-    number.setAttribute("aria-label", `${dateLabel(date)}，${dayEvents.length} 筆行程`);
+    number.setAttribute("aria-label", `${dateLabel(date)}${isToday ? "，今天" : ""}，${dayEvents.length} 筆行程`);
     dayEvents.slice(0, 3).forEach((event) => cell.append(eventButton(event, true)));
     if (dayEvents.length > 3) { const more = document.createElement("span"); more.className = "calendar-more"; more.textContent = `+${dayEvents.length - 3} 筆`; cell.append(more); }
     // 整格都可點選（觸控）；鍵盤使用日期按鈕。行程按鈕保留自己的點擊行為。
@@ -163,35 +244,56 @@ function renderCalendar(items) {
   $("#calendar-month-title").textContent = dateLabel(displayMonth, { year: "numeric", month: "long" });
 }
 function selectDate(date) {
-  selectedDate = date; if (date.getMonth() !== displayMonth.getMonth()) displayMonth = monthStart(date);
-  renderEvents(); calendarView.querySelector(".is-selected .calendar-day-number")?.focus();
+  changeMonth(date, date);
+  const number = calendarView.querySelector(".is-selected .calendar-day-number");
+  number?.focus();
+  if (reducedMotion.matches) return;
+  const timing = { duration: SLIDE_DURATION_MS, easing: EASE_EMPHASIZED };
+  number?.animate([{ transform: "scale(.8)" }, { transform: "scale(1.05)", offset: .65 }, { transform: "scale(1)" }], timing);
+  $("#day-agenda").animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "translateY(0)" }], timing);
 }
 function eventRow(event) {
   const card = document.createElement("article"); card.className = "event-list-row"; card.append(eventButton(event));
   const time = document.createElement("span"); time.textContent = eventRange(event); card.append(time); return card;
 }
-function renderSection(container, title, items, emptyText) {
+// 空狀態插畫只在內容第一次變成這個空狀態時播放，打字搜尋等重繪不重播。
+function emptyState(container, key, text, action) {
+  const empty = document.createElement("div"); empty.className = "empty-state";
+  if (container.dataset.emptyKey !== key && !container.hidden) { empty.classList.add("is-animated"); container.dataset.emptyKey = key; }
+  const message = document.createElement("p"); message.textContent = text;
+  empty.append($("#empty-art").content.cloneNode(true), message);
+  if (action) { const button = document.createElement("button"); button.type = "button"; button.className = "button button-quiet"; button.textContent = action.label; button.addEventListener("click", action.run); empty.append(button); }
+  return empty;
+}
+function renderSection(container, title, items, emptyText, action) {
   container.replaceChildren();
   const heading = document.createElement("h2"); heading.textContent = title; container.append(heading);
-  if (!items.length && !loading && !loadError) { const empty = document.createElement("p"); empty.className = "empty-state"; empty.textContent = emptyText; container.append(empty); }
+  if (!items.length && !loading && !loadError) container.append(emptyState(container, `${title}|${emptyText}`, emptyText, action));
+  else if (items.length) delete container.dataset.emptyKey;
   items.forEach((event) => container.append(eventRow(event)));
 }
 function renderList(items) {
   const monthEnd = new Date(displayMonth.getFullYear(), displayMonth.getMonth() + 1, 1);
   const monthItems = items.filter((event) => overlaps(event, monthStart(displayMonth), monthEnd));
-  renderSection(listView, `${dateLabel(displayMonth, { year: "numeric", month: "long" })}行程`, monthItems, "本月沒有符合條件的行程。");
+  const filtering = hasFilters();
+  renderSection(listView, `${dateLabel(displayMonth, { year: "numeric", month: "long" })}行程`, monthItems, filtering ? "本月沒有符合目前條件的行程。" : "本月還沒有行程。",
+    filtering ? { label: "清除條件", run: clearFilters } : { label: "新增行程", run: () => openEvent() });
   return monthItems;
 }
 function renderEvents() {
   renderedDay = new Date().toDateString();
+  calendarView.hidden = viewMode !== "calendar"; $("#day-agenda").hidden = viewMode !== "calendar"; $("#day-actions").hidden = viewMode !== "calendar"; listView.hidden = viewMode !== "list";
   updateMetrics(); const items = filteredEvents(); renderCalendar(items); const monthItems = renderList(items);
   const dayItems = items.filter((event) => overlaps(event, selectedDate, addDays(selectedDate, 1)));
-  renderSection($("#day-agenda"), `${dateLabel(selectedDate)} 的行程`, dayItems, "這一天沒有符合條件的行程。");
-  calendarView.hidden = viewMode !== "calendar"; $("#day-agenda").hidden = viewMode !== "calendar"; calendarToolbar.hidden = false; listView.hidden = viewMode !== "list";
+  renderSection($("#day-agenda"), `${dateLabel(selectedDate)} 的行程`, dayItems, hasFilters() ? "這一天沒有符合目前條件的行程。" : "這一天還沒有行程。", hasFilters() ? { label: "清除條件", run: clearFilters } : null);
+  $("#add-on-day-button").setAttribute("aria-label", `在${dateLabel(selectedDate)}新增行程`);
+  calendarToolbar.hidden = false;
   $("#calendar-view-button").classList.toggle("is-active", viewMode === "calendar"); $("#calendar-view-button").setAttribute("aria-pressed", String(viewMode === "calendar"));
   $("#list-view-button").classList.toggle("is-active", viewMode === "list"); $("#list-view-button").setAttribute("aria-pressed", String(viewMode === "list"));
   eventsStatus.textContent = loading ? "正在載入行程…" : loadError ? `讀取失敗：${loadError}` : events.length === 0 ? "目前沒有行程，使用「新增行程」建立第一筆安排。" : items.length === 0 ? "沒有符合搜尋或分類條件的行程。" : `本月 ${monthItems.length} 筆符合條件的行程（全部月份共 ${items.length} 筆）。`;
   $("#retry-load-button").hidden = !loadError;
+  $("#view-switch").dataset.view = viewMode;
+  $("#clear-filters-button").hidden = !hasFilters();
 }
 async function reloadEvents(uid) {
   const sequence = ++loadSequence;
@@ -229,7 +331,7 @@ function openEvent(event = null) {
   if (allDay) setDateFields(true, localDateValue(start), localDateValue(new Date(end.getTime() - 1)));
   else setDateFields(false, localInputValue(start), localInputValue(end));
   eventForm.elements.location.value = event?.location || ""; eventForm.elements.description.value = event?.description || "";
-  eventDialog.showModal(); eventForm.elements.title.focus();
+  setDialogOrigin(eventDialog); eventDialog.showModal(); eventForm.elements.title.focus();
 }
 function collectForm() {
   const allDay = eventForm.elements.allDay.checked;
@@ -269,9 +371,16 @@ signInButton.addEventListener("click", async () => {
 });
 signOutButton.addEventListener("click", async () => { signOutButton.disabled = true; try { await signOutUser(); setMessage(""); } catch { setMessage("登出時發生問題，請再試一次。"); } finally { signOutButton.disabled = false; } });
 $("#add-event-button").addEventListener("click", () => openEvent()); $("#close-event-dialog").addEventListener("click", () => eventDialog.close());
-$("#calendar-view-button").addEventListener("click", () => { viewMode = "calendar"; renderEvents(); }); $("#list-view-button").addEventListener("click", () => { viewMode = "list"; renderEvents(); });
-$("#previous-month").addEventListener("click", () => { displayMonth.setMonth(displayMonth.getMonth() - 1); selectedDate = new Date(displayMonth.getFullYear(), displayMonth.getMonth(), 1); renderEvents(); });
-$("#next-month").addEventListener("click", () => { displayMonth.setMonth(displayMonth.getMonth() + 1); selectedDate = new Date(displayMonth.getFullYear(), displayMonth.getMonth(), 1); renderEvents(); });
+$("#calendar-view-button").addEventListener("click", () => { clearSlide(); viewMode = "calendar"; renderEvents(); }); $("#list-view-button").addEventListener("click", () => { clearSlide(); viewMode = "list"; renderEvents(); });
+$("#previous-month").addEventListener("click", () => shiftMonth(-1));
+$("#next-month").addEventListener("click", () => shiftMonth(1));
+$("#today-button").addEventListener("click", () => { const now = new Date(); changeMonth(now, new Date(now.getFullYear(), now.getMonth(), now.getDate())); });
+$("#clear-filters-button").addEventListener("click", clearFilters);
+$("#add-on-day-button").addEventListener("click", () => openEvent());
+for (const chip of document.querySelectorAll(".ai-chip")) chip.addEventListener("click", () => {
+  // 只填入問題；是否把行程送給 Gemini 由使用者按「送出問題」決定。
+  aiQuestion.value = chip.dataset.question; aiQuestion.focus(); aiStatus.textContent = "已填入問題，確認後按「送出問題」。";
+});
 $("#event-search").addEventListener("input", renderEvents); $("#category-filter").addEventListener("change", renderEvents);
 eventForm.elements.allDay.addEventListener("change", toggleAllDay);
 eventForm.addEventListener("input", (inputEvent) => clearFieldError(inputEvent.target));
@@ -300,18 +409,51 @@ aiForm.addEventListener("submit", async (submitEvent) => {
   if (navigator.onLine === false) { aiStatus.textContent = "目前沒有網路連線，尚未送出。"; return; }
   const sequence = ++aiSequence, startedSession = session;
   const isCurrent = () => sequence === aiSequence && session === startedSession && currentUid === uid;
-  const pending = aiMessage("user", question); aiLog.append(pending); aiLog.scrollTop = aiLog.scrollHeight;
+  const pending = aiMessage("user", question);
+  // 產生中的回覆不給輔助技術逐段朗讀，完成後才換成正式訊息。
+  const draft = aiMessage("model", ""); draft.setAttribute("aria-hidden", "true");
+  const draftBody = draft.querySelector("span"), dots = document.createElement("span");
+  dots.className = "ai-dots"; dots.append(document.createElement("i"), document.createElement("i"), document.createElement("i")); draft.append(dots);
+  aiLog.append(pending, draft); aiLog.scrollTop = aiLog.scrollHeight;
+  const controller = new AbortController(); aiController = controller;
   setAiBusy(true); aiStatus.textContent = "小幫手正在整理回答，最多約需一分鐘…";
+  const onChunk = (text) => {
+    if (!isCurrent()) return;
+    const atBottom = aiLog.scrollHeight - aiLog.scrollTop - aiLog.clientHeight < 40;
+    dots.remove(); draftBody.textContent = text;
+    if (atBottom) aiLog.scrollTop = aiLog.scrollHeight;
+  };
   try {
-    const answer = await askAssistant({ uid, question, loadEvents: listEvents, isCurrent });
+    const answer = await askAssistant({ uid, question, loadEvents: listEvents, isCurrent, onChunk, signal: controller.signal });
     if (answer === null || !isCurrent()) return;
-    aiQuestion.value = ""; aiStatus.textContent = ""; renderConversation(uid);
+    aiQuestion.value = ""; aiStatus.textContent = ""; draft.replaceWith(aiMessage("model", answer)); aiLog.scrollTop = aiLog.scrollHeight;
   } catch (error) {
     if (!isCurrent()) return;
-    pending.remove(); aiStatus.textContent = error.message;
+    pending.remove(); draft.remove(); aiStatus.textContent = error.message;
   } finally { if (isCurrent()) setAiBusy(false); }
 });
 $("#ai-clear-button").addEventListener("click", () => { if (currentUid) { resetAssistant(); if (firebaseAiAvailable) { aiStatus.textContent = "已清除對話。"; aiQuestion.focus(); } } });
+// ── 背景景觀偏好（只存於本機瀏覽器，不含個人資料）與導覽列狀態 ──
+const SCENERY_KEY = "scenery", SCENERY_MODES = ["full", "still", "off"], scenerySelect = $("#scenery-select");
+function applyScenery(mode) {
+  const value = SCENERY_MODES.includes(mode) ? mode : "still";
+  document.documentElement.dataset.scenery = value; scenerySelect.value = value;
+}
+function describeMotionPreference() {
+  scenerySelect.options[0].textContent = reducedMotion.matches ? "背景：完整動態（系統已減少動態）" : "背景：完整動態";
+}
+let storedScenery = null;
+try { storedScenery = localStorage.getItem(SCENERY_KEY); } catch { /* 無法存取時使用預設值 */ }
+applyScenery(storedScenery); describeMotionPreference();
+reducedMotion.addEventListener("change", describeMotionPreference);
+scenerySelect.addEventListener("change", () => {
+  applyScenery(scenerySelect.value);
+  try { localStorage.setItem(SCENERY_KEY, scenerySelect.value); } catch { /* 本次工作階段仍套用 */ }
+});
+const topbar = $(".topbar");
+new IntersectionObserver(([entry]) => topbar.classList.toggle("is-scrolled", !entry.isIntersecting)).observe($("#scroll-sentinel"));
+document.addEventListener("visibilitychange", () => document.documentElement.toggleAttribute("data-hidden", document.hidden));
+
 $("#retry-load-button").addEventListener("click", () => { if (currentUid) reloadEvents(currentUid); });
 // 頁面跨過午夜時重算今日／本週／本月摘要。
 setInterval(() => { if (currentUid && renderedDay !== new Date().toDateString() && !eventDialog.open && !detailDialog.open) renderEvents(); }, 60000);

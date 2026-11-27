@@ -11,6 +11,15 @@
   --blue-dark: #3f55b0;
   --mint: #d9f0e9;
   --lavender: #e9e8fb;
+  /* 動效代幣：時長與緩動統一由此調整。 */
+  --dur-press: .05s;
+  --dur-fast: .16s;
+  --dur-move: .3s;
+  --dur-enter: .2s;
+  --dur-count: .6s;
+  --stagger: .05s;
+  --ease-out: ease-out;
+  --ease-emphasized: cubic-bezier(.16, 1, .3, 1);
   font-family: "DM Sans", "Noto Sans TC", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -34,7 +43,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8a5a00; outline-offs
 .eyebrow { margin: 0 0 18px; color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: .19em; }
 h1 { max-width: 580px; margin: 0; font-size: clamp(32px, 4vw, 47px); font-weight: 600; letter-spacing: -.045em; line-height: 1.35; }
 .intro { margin: 18px 0 28px; color: var(--muted); font-size: 15px; line-height: 1.9; }
-.button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 11px; padding: 0 21px; border: 0; border-radius: 13px; cursor: pointer; font-size: 14px; font-weight: 600; transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
+.button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 11px; padding: 0 21px; border: 0; border-radius: 13px; cursor: pointer; font-size: 14px; font-weight: 600; transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
 .button:hover:not(:disabled) { transform: translateY(-1px); }
 .button:disabled { cursor: not-allowed; opacity: .55; }
 .button-primary { color: #fff; background: var(--blue); box-shadow: 0 9px 18px rgba(82,105,200,.2); }
@@ -61,8 +70,9 @@ h1 { max-width: 580px; margin: 0; font-size: clamp(32px, 4vw, 47px); font-weight
 .art-orbit { position: absolute; border: 1px solid rgba(133,145,209,.2); border-radius: 50%; }
 .orbit-one { width: 390px; height: 230px; transform: rotate(-28deg); }
 .orbit-two { width: 390px; height: 230px; transform: rotate(28deg); }
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 25px; }
-.workspace-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 20px 4px 8px; }
+.workspace { display: flex; flex-direction: column; gap: 25px; }
+.workspace > * { min-width: 0; }
+.heading-inner { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 22px 26px; border-radius: 20px; background: var(--glass-card); transform-origin: left top; }
 .workspace-heading .intro { margin-bottom: 0; }
 .workspace-heading h1 { font-size: clamp(28px, 3vw, 38px); }
 .user-chip { display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px 9px 9px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #59657d; font-size: 13px; }
@@ -95,9 +105,8 @@ h1 { max-width: 580px; margin: 0; font-size: clamp(32px, 4vw, 47px); font-weight
 .site-footer { width: min(1200px, calc(100% - 64px)); display: flex; justify-content: space-between; gap: 16px; margin: 0 auto; padding: 20px 0 28px; color: #5f6b84; font-size: 10px; letter-spacing: .09em; }
 .planner-panel { padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
 .planner-toolbar, .calendar-toolbar, .dialog-heading, .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.view-switch { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: var(--canvas); }
+.view-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 15px; background: #e9ecf5; box-shadow: inset 0 2px 5px rgba(24,35,63,.14); }
 .view-switch .button { min-height: 40px; }
-.view-switch .is-active { color: #fff; background: var(--blue); text-decoration: underline; text-underline-offset: 5px; }
 .filter-row { display: grid; grid-template-columns: 1fr minmax(180px, .35fr); gap: 14px; margin: 22px 0; }
 .filter-row label, .event-dialog label { display: grid; gap: 7px; color: #46536d; font-size: 13px; font-weight: 600; }
 .filter-row input, .filter-row select, .event-dialog input:not([type=checkbox]), .event-dialog select, .event-dialog textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd2df; border-radius: 10px; color: var(--ink); background: #fff; font: inherit; }
@@ -162,6 +171,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
   .metric-card { min-height: 120px; }
   .planner-panel { padding: 13px; }
   .filter-row { grid-template-columns: 1fr; gap: 10px; }
+  .calendar-toolbar { flex-wrap: wrap; gap: 8px; }
+  .calendar-toolbar h2 { min-width: 118px; font-size: 18px; }
   .calendar-day { min-height: 74px; padding: 4px; }
   .calendar-event-item { padding: 3px; }
   .calendar-event-item span { display: none; }
@@ -175,7 +186,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
   --depth: 5px; --edge: #b4bce4; --shade: rgba(46,61,103,.18);
   position: relative; transform: translateY(0);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 var(--depth) 0 var(--edge), 0 calc(var(--depth) + 5px) 12px var(--shade);
-  transition: transform .14s cubic-bezier(.3,.7,.4,1.4), box-shadow .14s ease, filter .14s ease;
+  transition: transform var(--dur-fast) var(--ease-emphasized), box-shadow var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out);
 }
 .button { margin-bottom: var(--depth); }
 .dialog-actions { padding-bottom: 8px; }
@@ -194,31 +205,210 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .button:active:not(:disabled), .event-card:active, .calendar-event-item:active {
   transform: translateY(var(--depth));
   box-shadow: inset 0 2px 5px rgba(20,30,70,.22), 0 0 0 var(--edge), 0 1px 3px var(--shade);
-  transition-duration: .05s;
+  transition-duration: var(--dur-press);
 }
 .button:disabled { --depth: 2px; box-shadow: 0 var(--depth) 0 var(--edge); }
-.view-switch { gap: 8px; padding: 6px 8px 5px; }
-.view-switch .button { --depth: 4px; }
-/* 目前檢視維持按下狀態，另以底線標示。 */
-.view-switch .button.is-active, .view-switch .button.is-active:hover {
-  --edge: #2f418f; color: #fff; border-color: #34479a; background: linear-gradient(180deg, #4155ab, #526ac6) #4a60bb;
-  transform: translateY(3px); box-shadow: inset 0 3px 7px rgba(12,20,60,.4), 0 1px 0 var(--edge);
+/* 檢視切換：立體膠囊在凹槽內滑動，文字隨之反白；目前檢視另以底線標示。 */
+.view-indicator {
+  position: absolute; top: 4px; bottom: 7px; left: 4px; width: calc(50% - 4px); border-radius: 12px;
+  background: linear-gradient(180deg, #5a70cb, #455ab3) #5269c8; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 0 #2f418f, 0 6px 12px rgba(63,85,176,.32);
+  transition: transform var(--dur-move) var(--ease-emphasized);
 }
+.view-switch[data-view="list"] .view-indicator { transform: translateX(100%); }
+.view-switch .button, .view-switch .button:hover:not(:disabled), .view-switch .button:active:not(:disabled) {
+  z-index: 1; margin: 0 0 3px; border: 0; background: transparent; box-shadow: none; text-shadow: none; transform: none; filter: none; color: var(--blue-dark);
+  transition: color var(--dur-move) var(--ease-emphasized);
+}
+.view-switch .button:hover:not(:disabled):not(.is-active) { background: rgba(255,255,255,.65); }
+.view-switch .button.is-active, .view-switch .button.is-active:hover:not(:disabled), .view-switch .button.is-active:active:not(:disabled) { color: #fff; background: transparent; text-decoration: underline; text-underline-offset: 5px; }
+.view-switch .button:active:not(:disabled) { transform: translateY(2px); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.metric-card { position: relative; }
+.metric-card.is-updated { animation: metric-pulse .7s var(--ease-out); }
+@keyframes metric-pulse { 35% { background: #eceefd; } }
+.filter-actions { display: flex; justify-content: flex-end; margin-top: -10px; }
+.filter-actions:has(> [hidden]) { display: none; }
+.view-stage { position: relative; min-width: 0; overflow: clip; padding-bottom: 6px; }
+.view-stage > .stage-ghost { position: absolute; top: 0; right: 0; left: 0; pointer-events: none; }
+#calendar-month-title { white-space: nowrap; }
+.calendar-day.is-today { box-shadow: inset 0 0 0 2px var(--blue); }
+.calendar-day-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.calendar-today-label { color: var(--blue-dark); font-size: 10px; font-weight: 700; }
 .event-card { --depth: 4px; margin-bottom: var(--depth); padding: 11px 14px; border: 1px solid #dde1f2; border-radius: 11px; background: linear-gradient(180deg, #fff, #f0f2fc) #fff; }
 .calendar-event-item { --depth: 3px; margin-bottom: var(--depth); background: linear-gradient(180deg, #f1f3fe, #dfe3f8) #e9ecfb; }
 .calendar-day-number { transition: transform .14s ease, box-shadow .14s ease; box-shadow: 0 2px 0 #d3d8ee; background: #fff; }
 .calendar-day.is-outside-month .calendar-day-number { box-shadow: 0 1px 0 #e4e7f0; }
 .calendar-day-number:active { transform: translateY(2px); box-shadow: 0 0 0 #d3d8ee; }
 .calendar-day.is-selected .calendar-day-number { background: linear-gradient(180deg, #5a70cb, #455ab3) #5269c8; box-shadow: 0 3px 0 #2f418f; }
+/* ── 日期格快速新增（滑鼠捷徑；觸控與鍵盤使用「在這天新增」）── */
+.calendar-day { position: relative; transition: box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out); }
+.calendar-day:hover:not(.is-today) { box-shadow: inset 0 0 0 1px #aab4e6; }
+.calendar-quick-add { position: absolute; top: 5px; right: 5px; display: none; width: 24px; height: 24px; place-items: center; padding: 0; border: 1px solid #aab4e6; border-radius: 8px; color: var(--blue-dark); background: rgba(255,255,255,.85); font-size: 16px; line-height: 1; opacity: 0; cursor: pointer; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+@media (hover: hover) and (min-width: 761px) {
+  .calendar-quick-add { display: grid; }
+  .calendar-day:hover .calendar-quick-add { opacity: .85; }
+  .calendar-day .calendar-quick-add:hover { opacity: 1; transform: scale(1.12); }
+}
+.day-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+/* ── 對話框：由觸發按鈕位置展開，背景毛玻璃。── */
+.event-dialog[open] { animation: dialog-in var(--dur-move) var(--ease-emphasized); }
+.event-dialog::backdrop { background: #18233f66; backdrop-filter: blur(4px); }
+.event-dialog[open]::backdrop { animation: fade-in var(--dur-move) var(--ease-out); }
+@keyframes dialog-in { from { opacity: 0; transform: translate(var(--from-x, 0px), var(--from-y, 16px)) scale(.35); } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-transparency: reduce) { .event-dialog::backdrop { background: #18233f99; backdrop-filter: none; } }
+/* ── 空狀態：熱氣升起兩次後靜止（總長 5 秒內）。── */
+.empty-state { display: grid; justify-items: center; gap: 12px; }
+.empty-state p { margin: 0; }
+.empty-art { width: 84px; height: 70px; fill: none; stroke: #8b96c4; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.empty-state.is-animated .steam path { animation: steam 1.8s ease-in-out 2; }
+.empty-state.is-animated .steam path:nth-child(2) { animation-delay: .25s; }
+.empty-state.is-animated .steam path:nth-child(3) { animation-delay: .5s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(8px); } 45% { opacity: 1; } 80% { opacity: 0; transform: translateY(-6px); } 100% { opacity: 1; transform: translateY(0); } }
+/* ── AI：快速提問、聚焦流光、思考點。── */
+.ai-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.ai-chips .button { --depth: 4px; min-height: 36px; padding: 0 14px; font-size: 13px; }
+.ai-form .ai-chips .button { justify-self: start; }
+.ai-input { position: relative; padding: 2px; border-radius: 12px; }
+.ai-input::before { position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(90deg, #5269c8, #9a7be0, #5fb0d6, #5269c8); background-size: 300% 100%; content: ""; opacity: 0; transition: opacity var(--dur-move) var(--ease-out); }
+.ai-input:focus-within::before { opacity: 1; animation: ai-flow 3s var(--ease-out) 1; }
+@keyframes ai-flow { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.ai-form .ai-input textarea { position: relative; display: block; background: #fff; }
+.ai-form .ai-input textarea:disabled { background: var(--canvas); }
+.ai-form .ai-input textarea:focus-visible { outline-offset: 4px; }
+.ai-dots { display: flex; gap: 5px; padding: 6px 0; }
+.ai-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); animation: dot-wave 1s ease-in-out infinite; }
+.ai-dots i:nth-child(2) { animation-delay: .15s; }
+.ai-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot-wave { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+/* ═════ 草原景觀（UI_UX_草原景觀與捲動動效_前端設計規格） ═════ */
+:root {
+  --scene-sky: #cfe6f5; --scene-horizon: #faf3e4; --scene-hill-far: #b9cdb4; --scene-grass-mid: #98b58d; --scene-blade: #6f9468; --scene-glow: #fff1c9; --scene-butterfly: #d9a6c2;
+  /* 卡片白色不透明度不得低於 .88，次要文字才能在深綠背景上維持 4.5:1。 */
+  --glass-card: rgba(255,255,255,.9); --glass-bar: rgba(255,255,255,.88); --glass-blur: blur(12px) saturate(1.1); --glass-edge: rgba(255,255,255,.7);
+  --z-sky: 1; --z-light: 2; --z-hill: 3; --z-life: 4;
+  --topbar-height: 64px;
+}
+:root:not([data-scenery="off"]) { --muted: #4b566f; }
+:root[data-scenery="off"] { --glass-card: #fff; --glass-bar: #f5f7fb; --glass-blur: none; --glass-edge: var(--line); }
+.scenery { position: fixed; z-index: -1; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; pointer-events: none; contain: strict; isolation: isolate; transition: opacity var(--dur-move) var(--ease-out); }
+:root[data-scenery="off"] .scenery { display: none; }
+.scene-sky { position: absolute; z-index: var(--z-sky); inset: 0; background: linear-gradient(180deg, var(--scene-sky) 0%, #e6f0f2 38%, var(--scene-horizon) 72%, #f3f1df 100%); }
+.scene-light { position: absolute; z-index: var(--z-light); inset: 0; transform-origin: 88% 8%; }
+.light-halo { position: absolute; top: -22vmax; right: -16vmax; width: 52vmax; height: 52vmax; border-radius: 50%; background: radial-gradient(circle, var(--scene-glow) 0 18%, rgba(255,241,201,.55) 34%, transparent 68%); }
+.light-beam { position: absolute; top: -12%; right: 8%; width: 9vw; height: 82%; background: linear-gradient(180deg, rgba(255,246,214,.7), transparent); transform: rotate(32deg); transform-origin: top center; opacity: .5; }
+.light-beam-b { right: 22%; width: 5vw; height: 66%; opacity: .38; }
+.scene-hill { position: absolute; z-index: var(--z-hill); right: 0; bottom: -28px; left: 0; width: 100%; height: 38vh; }
+.hill-far { fill: var(--scene-hill-far); }
+.hill-near { fill: var(--scene-grass-mid); height: 32vh; }
+.scene-life { position: absolute; z-index: var(--z-life); inset: 0; }
+.tuft-source { position: absolute; width: 0; height: 0; }
+.tuft { position: absolute; bottom: -4px; left: var(--x); width: calc(var(--h) * .66); height: var(--h); margin-left: calc(var(--h) * -.33); fill: var(--scene-blade); transform-origin: 50% 100%; opacity: .85; }
+.butterfly { position: absolute; display: none; width: 34px; height: 27px; fill: var(--scene-butterfly); }
+.butterfly svg { width: 100%; height: 100%; overflow: visible; }
+.butterfly-body { fill: none; stroke: #8a6b7c; stroke-width: 2.4; stroke-linecap: round; }
+.butterfly-a { top: 62%; left: 2%; }
+.butterfly-b { top: 40%; right: 3%; transform: scale(.82); fill: #b7b4e3; }
+.wing { transform-origin: 22px 17px; }
+@media (min-width: 1100px) { .butterfly { display: block; } }
+.scenery-control select { min-height: 38px; max-width: 160px; padding: 0 8px; border: 1px solid #b9c1d6; border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+
+/* ── 磨砂玻璃：只用於少量大區塊，月曆格與行程卡維持實色。── */
+.welcome-card, .metric-card, .planner-panel { border-color: var(--glass-edge); background: var(--glass-card); }
+.planner-panel, .welcome-card, .planner-toolbar { -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.calendar-day { background-color: #fff; }
+.eyebrow { color: var(--blue-dark); }
+.workspace > .workspace-status:not(:empty) { align-self: flex-start; margin: -12px 0 0; padding: 6px 12px; border-radius: 10px; background: var(--glass-card); }
+.privacy-note, .metric-card small, .calendar-top, .calendar-event b { color: var(--muted); }
+.site-footer { margin-bottom: 18px; padding: 14px 18px; border-radius: 14px; color: var(--muted); background: var(--glass-card); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass-card: #fff; --glass-bar: #fff; } }
+
+/* ── 導覽列與工具列吸頂 ── */
+.scroll-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 8px; pointer-events: none; }
+.topbar { position: sticky; z-index: 20; top: 0; width: 100%; height: var(--topbar-height); padding: 0 max(32px, calc((100% - 1200px) / 2)); border-bottom: 1px solid transparent; transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+.topbar.is-scrolled { border-bottom-color: rgba(24,35,63,.14); background: var(--glass-bar); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.planner-toolbar { position: sticky; z-index: 15; top: var(--topbar-height); margin-bottom: -13px; padding: 7px 14px 4px; border: 1px solid var(--glass-edge); border-radius: 18px; background: var(--glass-bar); box-shadow: 0 8px 22px rgba(46,61,103,.1); }
+.planner-toolbar .button-primary { min-height: 42px; }
+.add-label { margin-left: -4px; }
+:root:has(#workspace-panel:not([hidden])) { scroll-padding-top: calc(var(--topbar-height) + 84px); }
+.main-content { padding-top: 34px; }
+
+/* ── 捲動連動（漸進增強）與環境動態：僅「完整動態」且系統未要求減少動態時啟用。── */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-scenery="full"] .light-halo { animation: breathe 10s ease-in-out infinite alternate; }
+  :root[data-scenery="full"] .light-beam-a { animation: beam 12s ease-in-out infinite alternate; }
+  :root[data-scenery="full"] .light-beam-b { animation: beam 14s ease-in-out -5s infinite alternate; }
+  :root[data-scenery="full"] .tuft { animation: sway var(--t) ease-in-out var(--d) infinite alternate; }
+  @media (min-width: 1100px) {
+    :root[data-scenery="full"] .butterfly-a { animation: fly-a 24s ease-in-out infinite alternate; }
+    :root[data-scenery="full"] .butterfly-b { animation: fly-b 19s ease-in-out -7s infinite alternate; }
+    :root[data-scenery="full"] .wing { animation: flap .7s ease-in-out infinite alternate; }
+  }
+  @supports (animation-timeline: scroll()) {
+    @media (min-width: 761px) {
+      :root[data-scenery="full"] .hill-far { animation: hill-far linear both; animation-timeline: scroll(root); }
+      :root[data-scenery="full"] .hill-near { animation: hill-near linear both; animation-timeline: scroll(root); }
+      :root[data-scenery="full"] .scene-light { animation: halo-spread linear both; animation-timeline: scroll(root); }
+    }
+    @media (min-height: 500px) {
+      :root[data-scenery="full"] .heading-inner { animation: title-collapse linear both; animation-timeline: scroll(root); animation-range: 0px 160px; }
+      :root[data-scenery="full"] .metric-grid { animation: depth-recede linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+    }
+  }
+}
+@keyframes breathe { from { opacity: .92; } to { opacity: 1; } }
+@keyframes beam { from { opacity: .36; transform: rotate(30deg); } to { opacity: .5; transform: rotate(34deg); } }
+@keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(.5); } }
+@keyframes fly-a { 0% { transform: translate(0, 0) rotate(8deg); } 30% { transform: translate(5vw, -16vh) rotate(-6deg); } 62% { transform: translate(1vw, -30vh) rotate(10deg); } 100% { transform: translate(6vw, -44vh) rotate(-8deg); } }
+@keyframes fly-b { 0% { transform: translate(0, 0) scale(.82) rotate(-8deg); } 35% { transform: translate(-5vw, 13vh) scale(.82) rotate(7deg); } 70% { transform: translate(-1vw, 26vh) scale(.82) rotate(-10deg); } 100% { transform: translate(-6vw, 38vh) scale(.82) rotate(6deg); } }
+@keyframes hill-far { to { transform: translateY(24px); } }
+@keyframes hill-near { to { transform: translateY(-16px); } }
+@keyframes halo-spread { to { transform: scale(1.15); } }
+@keyframes title-collapse { to { opacity: 0; transform: translateY(-24px) scale(.94); } }
+@keyframes depth-recede { to { opacity: .7; transform: scale(.96); } }
+/* 分頁隱藏、輸入中或對話框開啟時暫停環境動態；對話框開啟時景觀淡化（專注模式）。 */
+:root[data-hidden] :is(.breath, .tuft, .butterfly, .wing),
+:root:has(dialog[open]) :is(.breath, .tuft, .butterfly, .wing),
+:root:has(input:focus, textarea:focus) :is(.breath, .tuft, .butterfly, .wing) { animation-play-state: paused !important; }
+:root:has(dialog[open]) .scenery { opacity: .6; }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-card: #fff !important; --glass-bar: #fff !important; --glass-blur: none !important; }
+  .scenery * { animation: none !important; }
+}
+@media (max-height: 499px) {
+  .topbar, .planner-toolbar { position: static; }
+  :root:has(#workspace-panel:not([hidden])) { scroll-padding-top: 0; }
+}
+@media (max-width: 760px) {
+  :root { --topbar-height: 52px; }
+  .topbar { width: 100%; height: var(--topbar-height); padding: 0 max(18px, calc((100% - 560px) / 2)); }
+  .main-content { padding-top: 18px; }
+  .account-label { display: none; }
+  .heading-inner { align-items: flex-start; flex-direction: column; padding: 18px; }
+  .planner-toolbar { padding: 3px 8px 1px; }
+  .planner-toolbar .view-switch .button { min-height: 36px; }
+  .planner-toolbar .button-primary { --depth: 4px; }
+  .planner-toolbar .button-primary { min-width: 48px; min-height: 40px; padding: 0 16px; font-size: 20px; }
+  .add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .light-beam, .hill-far { display: none; }
+  .scene-hill { height: 24vh; }
+}
+@media print { .scenery { display: none; } .topbar, .planner-toolbar { position: static; } }
+
 /* 高對比模式不顯示陰影，改以邊框呈現按鈕範圍。 */
 @media (forced-colors: active) {
+  .scenery { display: none; }
+  :root { --glass-card: Canvas; --glass-bar: Canvas; --glass-blur: none; }
+  .welcome-card, .metric-card, .planner-panel, .planner-toolbar, .heading-inner { border: 1px solid CanvasText; }
   .button, .event-card, .calendar-event-item, .calendar-day-number { border: 1px solid ButtonText; }
-  .view-switch .button.is-active { border-width: 3px; }
+  .view-switch .button.is-active, .view-switch .button.is-active:hover:not(:disabled) { border: 3px solid ButtonText; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .event-dialog[open]::backdrop, .ai-dots i, .ai-input:focus-within::before, .empty-state .steam path { animation: none !important; }
   .button:hover:not(:disabled), .event-card:hover, .calendar-event-item:hover { transform: none; }
-  .view-switch .button.is-active:hover { transform: translateY(3px); }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
